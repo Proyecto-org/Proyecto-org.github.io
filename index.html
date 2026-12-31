@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang=es>
+<html lang="es">
 <head>
-    <meta charset=UTF-8>
-    <meta name=viewport content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>P.R.O.Y.E.C.T.O.</title>
-    <link rel=icon type=image/x-icon href=Images/tiempo.png>
-    <link rel=stylesheet href=index.css>
-    <meta name=keywords content=P.R.O.Y.E.C.T.O.>
-    <meta name=description content=P.R.O.Y.E.C.T.O.>
-    <meta name=author content=Soyo>
+    <link rel="icon" type="image/x-icon" href="Images/tiempo.png">
+    <link rel="stylesheet" href="index.css">
+    <meta name="keywords" content="P.R.O.Y.E.C.T.O.">
+    <meta name="description" content="P.R.O.Y.E.C.T.O.">
+    <meta name="author" content="Soyo">
 
     <style>
         #control-volumen {
@@ -50,7 +50,8 @@
         }
 
         .boton-audio:focus-visible,
-        #volumen-musica:focus-visible {
+        #volumen-musica:focus-visible,
+        #progreso-musica:focus-visible {
             outline: 2px solid white;
             outline-offset: 3px;
         }
@@ -71,6 +72,28 @@
             cursor: pointer;
         }
 
+        /* Barra de progreso musical */
+        #barra-progreso {
+            display: flex;
+            flex-direction: column;
+            width: 190px;
+            gap: 5px;
+        }
+
+        #tiempos-musica {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-size: 11px;
+        }
+
+        #progreso-musica {
+            width: 100%;
+            height: 5px;
+            cursor: pointer;
+            accent-color: white;
+        }
+
         #countdown {
             font-size: 1.5rem;
             text-align: center;
@@ -81,41 +104,58 @@
 
 <body>
 
-    <audio id=musica-fondo loop preload=auto>
-        <source src="Images/Recopilatorio.mp3" type=audio/mpeg>
+    <audio id="musica-fondo" loop preload="auto">
+        <source src="Images/Recopilatorio.mp3" type="audio/mpeg">
     </audio>
 
-    <div id=control-volumen>
+    <div id="control-volumen">
 
-        <div id=botones-musica>
+        <div id="botones-musica">
             <button
-                class=boton-audio
-                id=boton-reproducir
-                type=button
+                class="boton-audio"
+                id="boton-reproducir"
+                type="button"
                 aria-label="Reproducir música"
                 title="Reproducir">
                 ▶
             </button>
 
             <button
-                class=boton-audio
-                id=boton-pausar
-                type=button
+                class="boton-audio"
+                id="boton-pausar"
+                type="button"
                 aria-label="Pausar música"
                 title="Pausar">
                 ⏸
             </button>
         </div>
 
-        <div id=barra-volumen>
-            <span id=icono-volumen aria-hidden=true>🔉</span>
+        <!-- Barra para adelantar y retroceder -->
+        <div id="barra-progreso">
+            <input
+                type="range"
+                id="progreso-musica"
+                min="0"
+                max="100"
+                value="0"
+                step="0.1"
+                aria-label="Posición de la canción">
+
+            <div id="tiempos-musica">
+                <span id="tiempo-actual">0:00</span>
+                <span id="duracion-musica">0:00</span>
+            </div>
+        </div>
+
+        <div id="barra-volumen">
+            <span id="icono-volumen" aria-hidden="true">🔉</span>
 
             <input
-                type=range
-                id=volumen-musica
-                min=0
-                max=100
-                value=30
+                type="range"
+                id="volumen-musica"
+                min="0"
+                max="100"
+                value="30"
                 aria-label="Volumen de la música">
         </div>
 
@@ -123,7 +163,7 @@
 
     <h1>P.R.O.Y.E.C.T.O.</h1>
     <p>Ya queda poco</p>
-    <div id=countdown></div>
+    <div id="countdown"></div>
 
     <script>
         const musica = document.getElementById('musica-fondo');
@@ -132,7 +172,47 @@
         const botonReproducir = document.getElementById('boton-reproducir');
         const botonPausar = document.getElementById('boton-pausar');
 
+        // Elementos de la barra de progreso
+        const progreso = document.getElementById('progreso-musica');
+        const tiempoActual = document.getElementById('tiempo-actual');
+        const duracionMusica = document.getElementById('duracion-musica');
+
         musica.volume = 0.3;
+
+        // Convertir segundos a minutos y segundos
+        function formatearTiempo(segundos) {
+            if (!Number.isFinite(segundos)) {
+                return '0:00';
+            }
+
+            const minutos = Math.floor(segundos / 60);
+            const segundosRestantes = Math.floor(segundos % 60);
+
+            return minutos + ':' + String(segundosRestantes).padStart(2, '0');
+        }
+
+        // Actualizar la barra y los tiempos
+        function actualizarProgreso() {
+            if (!Number.isFinite(musica.duration)) return;
+
+            progreso.value = (musica.currentTime / musica.duration) * 100;
+
+            tiempoActual.textContent = formatearTiempo(musica.currentTime);
+            duracionMusica.textContent = formatearTiempo(musica.duration);
+        }
+
+        // Permitir adelantar o retroceder la canción
+        progreso.addEventListener('input', function () {
+            if (Number.isFinite(musica.duration)) {
+                musica.currentTime = (Number(progreso.value) / 100) * musica.duration;
+                tiempoActual.textContent = formatearTiempo(musica.currentTime);
+            }
+        });
+
+        // Actualizar la barra mientras suena la música
+        musica.addEventListener('timeupdate', actualizarProgreso);
+
+        musica.addEventListener('loadedmetadata', actualizarProgreso);
 
         function actualizarIconoVolumen() {
             if (musica.muted || musica.volume === 0) {
@@ -174,6 +254,7 @@
         actualizarIconoVolumen();
 
         const fechaObjetivo = new Date(2027, 0, 8, 17, 0, 0).getTime();
+
         function actualizarCuentaAtras() {
             const diferencia = fechaObjetivo - Date.now();
             const contador = document.getElementById('countdown');
